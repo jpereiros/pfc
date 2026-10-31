@@ -1,0 +1,7 @@
+[Pod]
+PodName=pac
+PublishPort=8080:8080
+PublishPort=8443:8443
+
+[Install]
+WantedBy=default.target

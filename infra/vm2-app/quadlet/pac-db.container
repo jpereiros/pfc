@@ -1,0 +1,30 @@
+[Unit]
+Description=MariaDB del portal PAC
+
+[Container]
+ContainerName=pac-db
+Image=docker.io/library/mariadb:11.4
+Pod=pac.pod
+
+# Secretos
+Secret=pac_db_root,type=env,target=MARIADB_ROOT_PASSWORD
+Secret=pac_db_app,type=env,target=MARIADB_PASSWORD
+
+# Base de datos y usuario de la aplicación
+Environment=MARIADB_DATABASE=pacdb
+Environment=MARIADB_USER=pac_app
+
+# Montajes (:Z para el reetiquetado automático de SELinux)
+Volume=pac-db.volume:/var/lib/mysql:Z
+Volume=%h/pac/db/init:/docker-entrypoint-initdb.d:ro,Z
+
+# Comprobación de salud
+HealthCmd=healthcheck.sh --connect --innodb_initialized
+HealthInterval=30s
+HealthRetries=3
+HealthStartPeriod=60s
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=300

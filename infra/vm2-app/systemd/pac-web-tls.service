@@ -1,0 +1,6 @@
+[Unit]
+Description=Reinicia pac-web tras renovar el certificado TLS
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --user restart pac-web.service

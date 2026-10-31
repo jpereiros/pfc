@@ -1,0 +1,23 @@
+[Unit]
+Description=Apache + PHP del portal PAC
+After=pac-db.service
+Requires=pac-db.service
+
+[Container]
+ContainerName=pac-web
+Image=localhost/pac-web:latest
+Pod=pac.pod
+
+# Código del portal (solo lectura)
+Volume=%h/pac/web/html:/var/www/html:ro,Z
+
+# Certificado TLS, clave y CA de FreeIPA (solo lectura)
+Volume=%h/pac/tls/pac-web.crt:/etc/pki/tls/certs/pac-web.crt:ro,Z
+Volume=%h/pac/tls/pac-web.key:/etc/pki/tls/private/pac-web.key:ro,Z
+Volume=%h/pac/tls/ca.crt:/etc/ipa/ca.crt:ro,Z
+
+# Contraseña de la base de datos como fichero
+Secret=pac_db_app,type=mount,target=/run/secrets/pac_db_app
+
+[Service]
+Restart=always

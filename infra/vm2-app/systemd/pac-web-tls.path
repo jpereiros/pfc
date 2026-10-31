@@ -1,0 +1,9 @@
+[Unit]
+Description=Vigila el certificado TLS del portal PAC
+
+[Path]
+PathChanged=%h/pac/tls/pac-web.crt
+Unit=pac-web-tls.service
+
+[Install]
+WantedBy=default.target
