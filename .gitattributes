@@ -1,0 +1,9 @@
+# Fin de línea LF en todo el repositorio: el código se ejecuta en Linux
+* text=auto eol=lf
+
+# Scripts de Windows con CRLF
+*.ps1 text eol=crlf
+
+# Binarios
+*.png binary
+*.jpg binary

@@ -1,0 +1,25 @@
+# Secretos: nunca en el repositorio
+*.key
+*.pem
+*.p12
+*.crt
+tls/
+secrets/
+.env
+
+# Volcados y copias de seguridad
+*.sql.gz
+pacdb_*.sql
+ipa-full-*/
+backups/
+
+# Memoria y documentos de entrega (van fuera del repositorio)
+*.odt
+*.docx
+*.pdf
+
+# Sistema y editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
