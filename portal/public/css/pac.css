@@ -1,0 +1,14 @@
+/* Estilos del portal PAC. Versión básica: se completa en 4.7. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Verdana, Arial, sans-serif; font-size: 15px; color: #1f2933; background: #f5f7fa; }
+.barra { display: flex; justify-content: space-between; align-items: center; padding: .6rem 1.2rem; background: #365f91; color: #fff; }
+.barra a, .barra .usuario { color: #fff; margin-left: 1rem; text-decoration: none; }
+.marca { font-weight: bold; }
+.en-linea { display: inline; margin-left: 1rem; }
+main { max-width: 960px; margin: 1.5rem auto; padding: 0 1rem; }
+.formulario { display: flex; flex-direction: column; gap: .4rem; max-width: 320px; }
+input, button { font: inherit; padding: .45rem .6rem; }
+button { background: #365f91; color: #fff; border: 0; border-radius: 3px; cursor: pointer; }
+.barra button { background: transparent; border: 1px solid #fff; padding: .2rem .6rem; }
+.error { color: #9b1c1c; background: #fde8e8; padding: .6rem; border-left: 4px solid #9b1c1c; }
+.aviso { background: #eef3f9; padding: .6rem; border-left: 4px solid #365f91; }
