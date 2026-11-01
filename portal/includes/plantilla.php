@@ -31,6 +31,9 @@ function cabecera(string $titulo): void
 </header>
 <main>
 <h1><?= e($titulo) ?></h1>
+<?php foreach (flashes() as $m): ?>
+<p class="<?= $m['tipo'] === 'ok' ? 'ok' : 'error' ?>"><?= e($m['texto']) ?></p>
+<?php endforeach; ?>
     <?php
 }
 

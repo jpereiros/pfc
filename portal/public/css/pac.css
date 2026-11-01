@@ -12,3 +12,22 @@ button { background: #365f91; color: #fff; border: 0; border-radius: 3px; cursor
 .barra button { background: transparent; border: 1px solid #fff; padding: .2rem .6rem; }
 .error { color: #9b1c1c; background: #fde8e8; padding: .6rem; border-left: 4px solid #9b1c1c; }
 .aviso { background: #eef3f9; padding: .6rem; border-left: 4px solid #365f91; }
+h2 { font-size: 1.15rem; margin-top: 2rem; color: #365f91; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { border: 1px solid #d0d7de; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: #e8eef5; }
+small, .nota { color: #52606d; font-size: .85rem; }
+.acciones { display: flex; gap: .6rem; align-items: center; }
+.boton { display: inline-block; background: #365f91; color: #fff; padding: .45rem .8rem; border-radius: 3px; text-decoration: none; }
+.secundario, .boton.secundario { background: #fff; color: #365f91; border: 1px solid #365f91; }
+.formulario.ancho { max-width: 480px; }
+select { font: inherit; padding: .4rem; }
+fieldset { border: 1px solid #d0d7de; padding: .6rem .8rem; }
+.ok { background: #e3f6e8; padding: .6rem; border-left: 4px solid #2f7a3d; }
+.estado { padding: .1rem .4rem; border-radius: 3px; font-size: .85rem; }
+.estado.pendiente { background: #fff4d6; }
+.estado.aprobada, .estado.validado { background: #e3f6e8; }
+.estado.denegada, .estado.rechazado { background: #fde8e8; }
+.estado.cancelada { background: #eceff1; }
+fieldset { display: flex; flex-direction: column; gap: .4rem; }
+fieldset .nota { margin: 0; }

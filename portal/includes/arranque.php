@@ -124,6 +124,20 @@ function csrf_validar(): void
     }
 }
 
+// Mensajes para la página siguiente (tras una redirección) ---------------
+
+function flash(string $tipo, string $texto): void
+{
+    $_SESSION['flash'][] = ['tipo' => $tipo, 'texto' => $texto];
+}
+
+function flashes(): array
+{
+    $m = $_SESSION['flash'] ?? [];
+    unset($_SESSION['flash']);
+    return $m;
+}
+
 // Escapado de toda salida HTML --------------------------------------------
 
 function e(?string $texto): string
