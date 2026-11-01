@@ -1,0 +1,118 @@
+<?php
+// Pruebas de las reglas de solicitudes (apartado 4.3).
+// Se ejecuta dentro del contenedor web, fuera de la parte publicada:
+//   podman exec pac-web php /var/www/html/pruebas/reglas.php
+// Todo ocurre en una transacción que se deshace al final: no modifica datos.
+// Las fechas son de noviembre de 2026 en adelante (fecha de las pruebas: 1/11/2026).
+require_once dirname(__DIR__) . '/includes/arranque.php';
+require_once PAC_RAIZ . '/includes/empleados.php';
+require_once PAC_RAIZ . '/includes/solicitudes.php';
+
+$db = db();
+$db->beginTransaction();
+$n = 0;
+$fallos = 0;
+
+function caso(string $desc, callable $f, string $esperado): void
+{
+    global $n, $fallos;
+    $n++;
+    try {
+        $r = $f();
+        $obtenido = 'OK ' . $r;
+    } catch (ReglaException $e) {
+        $obtenido = 'RECHAZO: ' . $e->getMessage();
+    }
+    $bien = str_starts_with($obtenido, $esperado);
+    if (!$bien) {
+        $fallos++;
+    }
+    printf("%2d %-4s %s\n   -> %s\n", $n, $bien ? 'bien' : 'MAL', $desc, $obtenido);
+}
+
+function dias_de(int $id): string
+{
+    $s = db()->query("SELECT dias, dias_arrastre FROM solicitudes WHERE id_solicitud = $id")->fetch();
+    return "(id $id: {$s['dias']} días, {$s['dias_arrastre']} de arrastre)";
+}
+
+function disponibles(string $uid, int $anio): int
+{
+    $c = db()->prepare('SELECT disponibles FROM v_saldo_vacaciones WHERE uid = ? AND anio = ?');
+    $c->execute([$uid, $anio]);
+    return (int) $c->fetchColumn();
+}
+
+echo "== Cómputo de días\n";
+caso('José (8x5), vacaciones 21-31/12/2026: 9 días de lunes a viernes, 3 festivos (24, 25 y 31)',
+     fn() => dias_de($GLOBALS['v_jose'] = crear_solicitud('jose.pereiro', 'vacaciones', '2026-12-21', '2026-12-31', null)), 'OK');
+caso('José, vacaciones solo fin de semana 28-29/11/2026',
+     fn() => crear_solicitud('jose.pereiro', 'vacaciones', '2026-11-28', '2026-11-29', null), 'RECHAZO: El periodo');
+caso('Marta (24x5), asuntos propios el 8/12/2026 (festivo)',
+     fn() => crear_solicitud('marta.diaz', 'asuntos_propios', '2026-12-08', '2026-12-08', null), 'RECHAZO: El periodo');
+caso('Ana (24x7), vacaciones 16-22/11/2026 sin indicar días de turno',
+     fn() => crear_solicitud('ana.lopez', 'vacaciones', '2026-11-16', '2026-11-22', null), 'RECHAZO: Indica cuántos');
+caso('Ana (24x7), mismo periodo con 8 días de turno en 7 días naturales',
+     fn() => crear_solicitud('ana.lopez', 'vacaciones', '2026-11-16', '2026-11-22', null, 8), 'RECHAZO: Indica cuántos');
+caso('Ana (24x7), mismo periodo con 5 días de turno',
+     fn() => dias_de($GLOBALS['v_ana'] = crear_solicitud('ana.lopez', 'vacaciones', '2026-11-16', '2026-11-22', null, 5)), 'OK');
+caso('Ana, baja médica 3-9/12/2026: 7 días naturales',
+     fn() => dias_de(crear_solicitud('ana.lopez', 'baja_medica', '2026-12-03', '2026-12-09', null)), 'OK');
+
+echo "\n== Fechas\n";
+caso('José, vacaciones con fecha pasada (15/10/2026)',
+     fn() => crear_solicitud('jose.pereiro', 'vacaciones', '2026-10-15', '2026-10-16', null), 'RECHAZO: Solo las bajas');
+caso('José, baja médica con fecha pasada (26-30/10/2026)',
+     fn() => dias_de(crear_solicitud('jose.pereiro', 'baja_medica', '2026-10-26', '2026-10-30', null)), 'OK');
+caso('José, solicitud que cruza de año (28/12/2026 - 4/1/2027)',
+     fn() => crear_solicitud('jose.pereiro', 'permiso', '2026-12-28', '2027-01-04', null), 'RECHAZO: Una solicitud no puede');
+caso('José, fecha de fin anterior a la de inicio',
+     fn() => crear_solicitud('jose.pereiro', 'permiso', '2026-12-10', '2026-12-01', null), 'RECHAZO: La fecha de fin');
+
+echo "\n== Solapes y saldo\n";
+caso('José, vacaciones 28-30/12/2026, solapan con las del caso 1',
+     fn() => crear_solicitud('jose.pereiro', 'vacaciones', '2026-12-28', '2026-12-30', null), 'RECHAZO: Ya tienes');
+caso('Carlos (24x7), asuntos propios 18-19/11/2026, solapan con su solicitud pendiente',
+     fn() => crear_solicitud('carlos.ruiz', 'asuntos_propios', '2026-11-18', '2026-11-19', null), 'RECHAZO: Ya tienes');
+caso('José, vacaciones 2/11-4/12/2026 (25 laborables) con 18 disponibles',
+     fn() => crear_solicitud('jose.pereiro', 'vacaciones', '2026-11-02', '2026-12-04', null), 'RECHAZO: Saldo insuficiente');
+caso('Saldo de José tras el caso 1: 24 - 6',
+     fn() => disponibles('jose.pereiro', 2026), 'OK 18');
+
+echo "\n== Cambios de estado\n";
+caso('Ana intenta cancelar una solicitud de Carlos (id 4)',
+     fn() => cancelar_solicitud(4, 'ana.lopez'), 'RECHAZO: Solo puedes');
+caso('Carlos cancela su solicitud pendiente (id 4): libera 5 días',
+     fn() => (cancelar_solicitud(4, 'carlos.ruiz') ?? '') . 'saldo ' . disponibles('carlos.ruiz', 2026), 'OK saldo 25');
+caso('Carlos intenta cancelarla otra vez',
+     fn() => cancelar_solicitud(4, 'carlos.ruiz'), 'RECHAZO: La solicitud ya');
+caso('José deniega la solicitud de Ana sin motivo',
+     fn() => decidir_solicitud($GLOBALS['v_ana'], 'jose.pereiro', 'denegada', ''), 'RECHAZO: Indica el motivo');
+caso('José aprueba la solicitud de Ana',
+     fn() => decidir_solicitud($GLOBALS['v_ana'], 'jose.pereiro', 'aprobada', null) ?? 'aprobada', 'OK aprobada');
+caso('José aprueba su propia solicitud (autoaprobación permitida)',
+     fn() => decidir_solicitud($GLOBALS['v_jose'], 'jose.pereiro', 'aprobada', null) ?? 'aprobada', 'OK aprobada');
+caso('Historial de la solicitud de Ana: creación y aprobación',
+     fn() => implode(', ', db()->query("SELECT CONCAT(COALESCE(estado_anterior, '-'), '>', estado_nuevo, ' por ', uid_actor)
+                                       FROM historial_solicitudes WHERE id_solicitud = {$GLOBALS['v_ana']} ORDER BY id_historial")
+                                ->fetchAll(PDO::FETCH_COLUMN)), 'OK ->pendiente por ana.lopez, pendiente>aprobada por jose.pereiro');
+
+echo "\n== Arrastre (2027, fecha límite 31/03/2027)\n";
+crear_saldo_si_falta('jose.pereiro', 2027);
+crear_saldo_si_falta('ana.lopez', 2027);
+caso('José, vacaciones de 2027 sin festivos de 2027 cargados',
+     fn() => crear_solicitud('jose.pereiro', 'vacaciones', '2027-03-29', '2027-04-02', null), 'RECHAZO: El calendario');
+$db->exec("INSERT INTO festivos (fecha, descripcion, ambito) VALUES
+           ('2027-01-01', 'Año Nuevo', 'nacional'), ('2027-01-06', 'Epifanía del Señor', 'nacional'),
+           ('2027-03-25', 'Jueves Santo', 'autonomico'), ('2027-03-26', 'Viernes Santo', 'nacional')");
+caso('José, 29/3-2/4/2027 (5 laborables, 3 antes del límite): 3 de arrastre',
+     fn() => dias_de(crear_solicitud('jose.pereiro', 'vacaciones', '2027-03-29', '2027-04-02', null)), 'OK');
+caso('Ana (24x7), 29/3-4/4/2027 con 6 días de turno, sin desglose',
+     fn() => crear_solicitud('ana.lopez', 'vacaciones', '2027-03-29', '2027-04-04', null, 6), 'RECHAZO: La solicitud cruza');
+caso('Ana (24x7), mismo periodo con 2 de sus 6 días antes del límite',
+     fn() => dias_de(crear_solicitud('ana.lopez', 'vacaciones', '2027-03-29', '2027-04-04', null, 6, 2)), 'OK');
+caso('José, 26 días en julio-agosto de 2027: le quedan 22 propios y el arrastre caduca en marzo',
+     fn() => crear_solicitud('jose.pereiro', 'vacaciones', '2027-07-01', '2027-08-05', null), 'RECHAZO: Saldo insuficiente');
+
+$db->rollBack();
+echo "\n$n casos, $fallos no coinciden con lo esperado. Transacción deshecha: no se ha modificado ningún dato.\n";

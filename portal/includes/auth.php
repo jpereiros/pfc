@@ -69,9 +69,11 @@ function autenticar(string $uid, string $clave): array
     ];
 }
 
-// Traduce el error del bind. FreeIPA responde 49 (Invalid credentials) tanto
-// para contraseña errónea o usuario inexistente como para contraseña caducada;
-// esta última se distingue por el mensaje de diagnóstico ("Password is expired").
+// Traduce el error del bind a un motivo. Respuestas de FreeIPA comprobadas:
+//   - contraseña errónea o usuario inexistente: 49 (Invalid credentials)
+//   - contraseña caducada: 49, con el diagnóstico "Password is expired."
+//   - cuenta bloqueada: 53 (Server is unwilling to perform),
+//     con el diagnóstico "Too many failed logins."
 function motivo_fallo_bind($ldap): string
 {
     $codigo = ldap_errno($ldap);
@@ -84,8 +86,7 @@ function motivo_fallo_bind($ldap): string
     if (stripos((string) $diag, 'expired') !== false) {
         return 'caducada';
     }
-    if ($codigo === 19 || $codigo === 53 ||              // bloqueo por intentos fallidos
-        preg_match('/retry limit|too many failed|locked/i', (string) $diag)) {
+    if ($codigo === 53 || stripos((string) $diag, 'too many failed') !== false) {
         return 'bloqueada';
     }
     return 'credenciales';
