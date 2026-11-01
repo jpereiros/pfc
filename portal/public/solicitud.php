@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cuadrante ? entero_opcional($f['antes_limite']) : null
         );
         $dias = $db->query('SELECT dias FROM solicitudes WHERE id_solicitud = ' . (int) $id)->fetchColumn();
-        flash('ok', "Solicitud registrada ($dias días). Queda pendiente de aprobación.");
+        flash('ok', 'Solicitud registrada (' . $dias . ($dias == 1 ? ' día' : ' días') . '). Queda pendiente de aprobación.');
         redirigir('/inicio.php');
     } catch (ReglaException $e) {
         $error = $e->getMessage();

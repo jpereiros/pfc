@@ -10,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 csrf_validar();
 
 try {
-    cancelar_solicitud((int) ($_POST['id'] ?? 0), $usuario['uid']);
-    flash('ok', 'Solicitud cancelada. Los días vuelven a tu saldo.');
+    $consume = cancelar_solicitud((int) ($_POST['id'] ?? 0), $usuario['uid']);
+    flash('ok', $consume ? 'Solicitud cancelada. Los días vuelven a tu saldo de vacaciones.' : 'Solicitud cancelada.');
 } catch (ReglaException $e) {
     flash('error', $e->getMessage());
 }

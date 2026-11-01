@@ -83,7 +83,8 @@ echo "\n== Cambios de estado\n";
 caso('Ana intenta cancelar una solicitud de Carlos (id 4)',
      fn() => cancelar_solicitud(4, 'ana.lopez'), 'RECHAZO: Solo puedes');
 caso('Carlos cancela su solicitud pendiente (id 4): libera 5 días',
-     fn() => (cancelar_solicitud(4, 'carlos.ruiz') ?? '') . 'saldo ' . disponibles('carlos.ruiz', 2026), 'OK saldo 25');
+     fn() => (cancelar_solicitud(4, 'carlos.ruiz') ? 'vuelven al saldo: ' : '') . 'saldo ' . disponibles('carlos.ruiz', 2026),
+     'OK vuelven al saldo: saldo 25');
 caso('Carlos intenta cancelarla otra vez',
      fn() => cancelar_solicitud(4, 'carlos.ruiz'), 'RECHAZO: La solicitud ya');
 caso('José deniega la solicitud de Ana sin motivo',

@@ -13,6 +13,9 @@ function config(): array
 
 require_once PAC_RAIZ . '/config/db.php';
 
+// Error de una regla del portal: su mensaje se muestra tal cual al usuario.
+class ReglaException extends RuntimeException {}
+
 // Cualquier error no controlado se registra y el usuario solo ve un mensaje
 // genérico: nunca rutas, consultas ni detalles internos.
 set_exception_handler(function (Throwable $e): void {
@@ -86,6 +89,14 @@ function exigir_sesion(): array
 {
     $usuario = usuario_actual();
     if ($usuario === null) {
+        redirigir('/index.php');
+    }
+    // Un empleado desactivado por un gestor pierde el acceso en su siguiente
+    // clic, sin esperar a que caduque la sesión.
+    $activo = db()->prepare('SELECT activo FROM empleados WHERE uid = ?');
+    $activo->execute([$usuario['uid']]);
+    if (!$activo->fetchColumn()) {
+        cerrar_sesion();
         redirigir('/index.php');
     }
     header('Cache-Control: no-store');

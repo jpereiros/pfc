@@ -165,15 +165,18 @@ function solicitud_pendiente(PDO $db, int $id): array
 }
 
 // El empleado cancela una solicitud suya que aún está pendiente.
-function cancelar_solicitud(int $id, string $uid): void
+// Devuelve true si el tipo consumía saldo (los días vuelven al saldo).
+function cancelar_solicitud(int $id, string $uid): bool
 {
-    en_transaccion(function (PDO $db) use ($id, $uid): void {
+    return en_transaccion(function (PDO $db) use ($id, $uid): bool {
         $s = solicitud_pendiente($db, $id);
         if ($s['uid'] !== $uid) {
             throw new ReglaException('Solo puedes cancelar tus propias solicitudes.');
         }
         $db->prepare("UPDATE solicitudes SET estado = 'cancelada' WHERE id_solicitud = ?")->execute([$id]);
         registrar_historial($id, 'pendiente', 'cancelada', $uid, null);
+        return (bool) $db->query('SELECT t.consume_saldo FROM solicitudes s JOIN tipos_ausencia t USING (id_tipo)
+                                  WHERE s.id_solicitud = ' . $id)->fetchColumn();
     });
 }
 

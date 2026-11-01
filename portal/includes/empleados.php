@@ -60,3 +60,47 @@ function crear_saldo_si_falta(string $uid, int $anio): void
         'dias' => config()['portal']['saldo_inicial'],
     ]);
 }
+
+// Cambios que hace un gestor en un empleado: grupo de turno, acceso al
+// portal y saldo de un año. Si el saldo baja por debajo de lo ya solicitado,
+// se deshace todo: un saldo disponible negativo no tiene sentido.
+function actualizar_empleado(string $uid, string $gestor, ?int $grupo, bool $activo,
+                             int $anio, int $asignados, int $arrastrados): void
+{
+    if ($uid === $gestor && !$activo) {
+        throw new ReglaException('No puedes desactivar tu propio acceso.');
+    }
+    if ($asignados < 0 || $asignados > 366 || $arrastrados < 0 || $arrastrados > 366) {
+        throw new ReglaException('Los días deben estar entre 0 y 366.');
+    }
+
+    $db = db();
+    $db->beginTransaction();
+    try {
+        $db->prepare('UPDATE empleados SET id_grupo_turno = ?, activo = ? WHERE uid = ?')
+           ->execute([$grupo, (int) $activo, $uid]);
+
+        $existe = $db->prepare('SELECT COUNT(*) FROM ejercicios WHERE anio = ?');
+        $existe->execute([$anio]);
+        if ((int) $existe->fetchColumn() === 0) {
+            throw new ReglaException("El ejercicio $anio no existe.");
+        }
+        $db->prepare('INSERT INTO saldos (uid, anio, dias_asignados, dias_arrastrados) VALUES (?, ?, ?, ?)
+                      ON DUPLICATE KEY UPDATE dias_asignados = VALUES(dias_asignados),
+                                              dias_arrastrados = VALUES(dias_arrastrados)')
+           ->execute([$uid, $anio, $asignados, $arrastrados]);
+
+        $disp = $db->prepare('SELECT disponibles FROM v_saldo_vacaciones WHERE uid = ? AND anio = ?');
+        $disp->execute([$uid, $anio]);
+        $d = (int) $disp->fetchColumn();
+        if ($d < 0) {
+            throw new ReglaException("Con ese saldo, al empleado le quedarían $d días: ya tiene más días solicitados.");
+        }
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+    error_log("PAC gestión: gestor=$gestor empleado=$uid grupo=" . ($grupo ?? 'ninguno')
+        . " activo=" . (int) $activo . " saldo $anio=$asignados+$arrastrados");
+}

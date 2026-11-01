@@ -6,8 +6,6 @@
 //         de lunes a viernes, sin los festivos de la tabla festivos;
 //       * grupos 'cuadrante' (24x7): los días de turno que indica el empleado.
 
-class ReglaException extends RuntimeException {}   // error que se muestra al usuario
-
 function fecha_valida(string $f): ?DateTimeImmutable
 {
     $d = DateTimeImmutable::createFromFormat('!Y-m-d', $f);
