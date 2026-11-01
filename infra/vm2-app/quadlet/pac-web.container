@@ -4,6 +4,8 @@ After=pac-db.service
 Requires=pac-db.service
 
 [Container]
+# Hora peninsular: registros de Apache, igual que PHP (date.timezone)
+Environment=TZ=Europe/Madrid
 ContainerName=pac-web
 Image=localhost/pac-web:latest
 Pod=pac.pod

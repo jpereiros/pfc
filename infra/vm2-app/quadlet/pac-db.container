@@ -2,6 +2,8 @@
 Description=MariaDB del portal PAC
 
 [Container]
+# Hora peninsular: fechas de la base de datos, "hoy" de MariaDB y logs de Apache
+Environment=TZ=Europe/Madrid
 ContainerName=pac-db
 Image=docker.io/library/mariadb:11.4
 Pod=pac.pod
