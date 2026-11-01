@@ -109,8 +109,7 @@ function exigir_gestor(): array
 {
     $usuario = exigir_sesion();
     if (!es_gestor()) {
-        http_response_code(403);
-        exit('Acceso no autorizado.');
+        pagina_error(403, 'Acceso no autorizado', 'No tienes permiso para ver esta página.');
     }
     return $usuario;
 }
@@ -130,8 +129,7 @@ function csrf_campo(): string
 function csrf_validar(): void
 {
     if (!hash_equals(csrf_token(), (string) ($_POST['csrf'] ?? ''))) {
-        http_response_code(400);
-        exit('Solicitud no válida. Vuelve a cargar la página.');
+        pagina_error(400, 'Solicitud no válida', 'El formulario ha caducado o no es válido. Vuelve a cargar la página e inténtalo de nuevo.');
     }
 }
 
@@ -147,6 +145,17 @@ function flashes(): array
     $m = $_SESSION['flash'] ?? [];
     unset($_SESSION['flash']);
     return $m;
+}
+
+// Página de error con la plantilla del portal.
+function pagina_error(int $codigo, string $titulo, string $texto): never
+{
+    http_response_code($codigo);
+    require_once PAC_RAIZ . '/includes/plantilla.php';
+    cabecera($titulo);
+    echo '<p>' . e($texto) . '</p><p><a href="/inicio.php">Volver al inicio</a></p>';
+    pie();
+    exit;
 }
 
 // Escapado de toda salida HTML --------------------------------------------

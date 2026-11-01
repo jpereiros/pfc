@@ -103,7 +103,7 @@
               <td><xsl:call-template name="fecha"><xsl:with-param name="f" select="inicio"/></xsl:call-template></td>
               <td><xsl:call-template name="fecha"><xsl:with-param name="f" select="fin"/></xsl:call-template></td>
               <td><xsl:value-of select="dias"/>
-                <xsl:if test="dias_arrastre &gt; 0"> <small>(<xsl:value-of select="dias_arrastre"/> de arrastre)</small></xsl:if>
+                <xsl:if test="dias_arrastre &gt; 0"><xsl:text> </xsl:text><small>(<xsl:value-of select="dias_arrastre"/> de arrastre)</small></xsl:if>
               </td>
               <td><span class="estado {@estado}"><xsl:value-of select="@estado"/></span></td>
               <td>

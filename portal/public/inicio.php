@@ -89,8 +89,7 @@ cabecera('Inicio');
         <td><?= e($s['dias']) ?><?php if ($s['dias_arrastre'] > 0): ?>
             <small>(<?= e($s['dias_arrastre']) ?> de arrastre)</small><?php endif; ?></td>
         <td><span class="estado <?= e($s['estado']) ?>"><?= e($s['estado']) ?></span></td>
-        <td><?php if ($s['uid_actor']): ?>Por <?= e($s['uid_actor']) ?><?php endif; ?>
-            <?php if ($s['comentario']): ?>: <?= e($s['comentario']) ?><?php endif; ?></td>
+        <td><?php if ($s['uid_actor']): ?>Por <?= e($s['uid_actor']) ?><?php endif; ?><?php if ($s['comentario']): ?>: <?= e($s['comentario']) ?><?php endif; ?></td>
         <td><?php if ($s['estado'] === 'pendiente'): ?>
             <form method="post" action="/cancelar.php" class="en-linea">
                 <?= csrf_campo() ?>
@@ -117,8 +116,7 @@ cabecera('Inicio');
         <td><?= e(fecha($f['fecha'])) ?></td>
         <td><?= e($f['descripcion']) ?></td>
         <td><span class="estado <?= e($f['estado']) ?>"><?= e($f['estado']) ?></span></td>
-        <td><?php if ($f['validado_por']): ?>Por <?= e($f['validado_por']) ?><?php endif; ?>
-            <?php if ($f['comentario']): ?>: <?= e($f['comentario']) ?><?php endif; ?></td>
+        <td><?php if ($f['validado_por']): ?>Por <?= e($f['validado_por']) ?><?php endif; ?><?php if ($f['comentario']): ?>: <?= e($f['comentario']) ?><?php endif; ?></td>
     </tr>
     <?php endforeach; ?>
     </tbody>

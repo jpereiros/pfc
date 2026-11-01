@@ -93,7 +93,7 @@ menu_gestion('/gestion.php');
         <td><?= e(fecha_es($s['fecha_inicio'])) ?></td>
         <td><?= e(fecha_es($s['fecha_fin'])) ?></td>
         <td><?= e($s['dias']) ?>
-            <?php if ($s['calendario'] === 'cuadrante' && $s['computo'] === 'laborables'): ?>
+            <?php if ($s['estado'] === 'pendiente' && $s['calendario'] === 'cuadrante' && $s['computo'] === 'laborables'): ?>
             <br><small>días de turno indicados: comprobar con el cuadrante</small><?php endif; ?>
             <?php if ($s['dias_arrastre'] > 0): ?><br><small><?= e($s['dias_arrastre']) ?> de arrastre</small><?php endif; ?></td>
         <td><?= e($s['motivo']) ?></td>
@@ -119,7 +119,7 @@ menu_gestion('/gestion.php');
     <?php endforeach; ?>
     </tbody>
 </table>
-<p class="nota"><?= count($filas) ?> solicitudes.</p>
+<p class="nota"><?= count($filas) ?> <?= count($filas) === 1 ? 'solicitud' : 'solicitudes' ?>.</p>
 <?php endif; ?>
 <?php
 pie();
