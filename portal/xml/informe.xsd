@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Portal de Asistencias Centralizado (PAC)
+  Esquema de los informes: informe mensual de ausencias aprobadas e informe anual por empleado.
+  El portal valida cada informe contra este esquema antes de mostrarlo o descargarlo.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <!-- Tipos simples ===================================================== -->
+
+  <xs:simpleType name="tUid">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z0-9][a-z0-9._\-]{0,63}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="tAnio">
+    <xs:restriction base="xs:integer">
+      <xs:minInclusive value="2000"/>
+      <xs:maxInclusive value="2100"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="tMes">
+    <xs:restriction base="xs:integer">
+      <xs:minInclusive value="1"/>
+      <xs:maxInclusive value="12"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="tEstadoSolicitud">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="pendiente"/>
+      <xs:enumeration value="aprobada"/>
+      <xs:enumeration value="denegada"/>
+      <xs:enumeration value="cancelada"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="tEstadoFestivo">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="pendiente"/>
+      <xs:enumeration value="validado"/>
+      <xs:enumeration value="rechazado"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="tTexto">
+    <xs:restriction base="xs:string">
+      <xs:maxLength value="255"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Elementos comunes ================================================= -->
+
+  <!-- Quién y cuándo generó el informe -->
+  <xs:attributeGroup name="aGeneracion">
+    <xs:attribute name="anio" type="tAnio" use="required"/>
+    <xs:attribute name="generado" type="xs:dateTime" use="required"/>
+    <xs:attribute name="generado_por" type="tUid" use="required"/>
+  </xs:attributeGroup>
+
+  <xs:complexType name="tTipoAusencia">
+    <xs:simpleContent>
+      <xs:extension base="tTexto">
+        <xs:attribute name="codigo" type="xs:string" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- Última decisión de un gestor sobre una solicitud; el texto es el comentario -->
+  <xs:complexType name="tDecision">
+    <xs:simpleContent>
+      <xs:extension base="tTexto">
+        <xs:attribute name="gestor" type="tUid" use="required"/>
+        <xs:attribute name="fecha" type="xs:dateTime" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- Informe mensual ==================================================== -->
+  <!-- Ausencias aprobadas que tocan el mes, agrupadas por grupo de turno.   -->
+
+  <xs:element name="informe_mensual">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="grupo" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="ausencia" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="empleado" type="tTexto"/>
+                    <xs:element name="tipo" type="tTipoAusencia"/>
+                    <xs:element name="inicio" type="xs:date"/>
+                    <xs:element name="fin" type="xs:date"/>
+                    <xs:element name="dias" type="xs:positiveInteger"/>
+                  </xs:sequence>
+                  <xs:attribute name="id" type="xs:positiveInteger" use="required"/>
+                  <xs:attribute name="uid" type="tUid" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="nombre" type="tTexto" use="required"/>
+            <xs:attribute name="ausencias" type="xs:nonNegativeInteger" use="required"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attributeGroup ref="aGeneracion"/>
+      <xs:attribute name="mes" type="tMes" use="required"/>
+    </xs:complexType>
+    <!-- Una solicitud no puede aparecer dos veces en el informe -->
+    <xs:unique name="ausenciaUnica">
+      <xs:selector xpath="grupo/ausencia"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+  </xs:element>
+
+  <!-- Informe por empleado =============================================== -->
+  <!-- Año completo: saldo, todas sus solicitudes y sus festivos trabajados. -->
+
+  <xs:element name="informe_empleado">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="empleado">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="nombre" type="tTexto"/>
+              <xs:element name="email" type="tTexto"/>
+              <xs:element name="grupo" type="tTexto"/>
+            </xs:sequence>
+            <xs:attribute name="uid" type="tUid" use="required"/>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="saldo" minOccurs="0">
+          <xs:complexType>
+            <xs:attribute name="asignados" type="xs:nonNegativeInteger" use="required"/>
+            <xs:attribute name="arrastrados" type="xs:nonNegativeInteger" use="required"/>
+            <xs:attribute name="compensados" type="xs:nonNegativeInteger" use="required"/>
+            <xs:attribute name="solicitados" type="xs:nonNegativeInteger" use="required"/>
+            <xs:attribute name="disponibles" type="xs:integer" use="required"/>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="solicitudes">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="solicitud" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="tipo" type="tTipoAusencia"/>
+                    <xs:element name="inicio" type="xs:date"/>
+                    <xs:element name="fin" type="xs:date"/>
+                    <xs:element name="dias" type="xs:positiveInteger"/>
+                    <xs:element name="dias_arrastre" type="xs:nonNegativeInteger"/>
+                    <xs:element name="decision" type="tDecision" minOccurs="0"/>
+                  </xs:sequence>
+                  <xs:attribute name="id" type="xs:positiveInteger" use="required"/>
+                  <xs:attribute name="estado" type="tEstadoSolicitud" use="required"/>
+                  <xs:attribute name="autoaprobada" type="xs:boolean" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="festivos_trabajados">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="festivo" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:simpleContent>
+                    <xs:extension base="tTexto">
+                      <xs:attribute name="fecha" type="xs:date" use="required"/>
+                      <xs:attribute name="estado" type="tEstadoFestivo" use="required"/>
+                      <xs:attribute name="validado_por" type="tUid"/>
+                    </xs:extension>
+                  </xs:simpleContent>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attributeGroup ref="aGeneracion"/>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>
