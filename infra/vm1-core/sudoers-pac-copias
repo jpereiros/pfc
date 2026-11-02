@@ -1,0 +1,2 @@
+# /etc/sudoers.d/pac-copias (VM1): la cuenta copias solo puede ejecutar la copia de FreeIPA
+copias ALL=(root) NOPASSWD: /usr/local/sbin/pac-ipa-backup

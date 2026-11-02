@@ -1,0 +1,25 @@
+#!/bin/bash
+# Copia completa de FreeIPA para la copia diaria del portal PAC.
+# Lo ejecuta la cuenta local copias desde VM2: su clave SSH solo puede lanzar
+# este script (command= en authorized_keys) y sudo solo le permite este script.
+# La salida estándar es únicamente la copia empaquetada (tar); los mensajes van a stderr.
+# En VM1 se conserva solo la última copia: las 7 copias se guardan en VM2.
+set -euo pipefail
+shopt -s nullglob
+
+DIR=/var/lib/ipa/backup
+
+# Copia completa: detiene los servicios de FreeIPA unos minutos y los vuelve a arrancar
+ipa-backup >&2
+
+copias=("$DIR"/ipa-full-*)          # el nombre lleva fecha y hora: orden cronológico
+if (( ${#copias[@]} == 0 )); then
+    echo "ERROR: ipa-backup no ha dejado ninguna copia en $DIR" >&2
+    exit 1
+fi
+ultima=${copias[-1]}
+for c in "${copias[@]:0:${#copias[@]}-1}"; do
+    rm -rf -- "$c"
+done
+
+tar -C "$DIR" -cf - "${ultima##*/}"
