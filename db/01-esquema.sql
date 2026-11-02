@@ -52,12 +52,15 @@ CREATE TABLE grupos_turno (
 -- datos de FreeIPA. La clave es el uid de LDAP.
 -- El grupo de turno queda vacío hasta que lo asigna un gestor; mientras
 -- tanto, el portal cuenta los días de lunes a viernes.
+-- El rol se copia de los grupos de FreeIPA en cada acceso. Sirve para saber
+-- a quién avisar por correo; el control de acceso lo hace siempre la sesión.
 -- ---------------------------------------------------------------------
 CREATE TABLE empleados (
     uid             VARCHAR(64)       NOT NULL,
     nombre          VARCHAR(60)       NOT NULL,
     apellidos       VARCHAR(100)      NOT NULL,
     email           VARCHAR(254)      NOT NULL,
+    rol             ENUM('gestion', 'usuarios') NOT NULL DEFAULT 'usuarios',
     id_grupo_turno  SMALLINT UNSIGNED NULL,
     fecha_alta      DATE              NOT NULL DEFAULT (CURRENT_DATE),
     activo          BOOLEAN           NOT NULL DEFAULT TRUE,

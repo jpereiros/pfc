@@ -46,11 +46,11 @@ INSERT INTO festivos (fecha, descripcion, ambito) VALUES
 
 -- Empleados (usuarios de FreeIPA) ----------------------------------------
 -- Ana y Carlos: 24x7 (días por cuadrante); Marta: 24x5; José: 8x5
-INSERT INTO empleados (uid, nombre, apellidos, email, id_grupo_turno, fecha_alta) VALUES
-    ('ana.lopez',    'Ana',    'López',   'ana.lopez@pac.internal',    1, '2025-02-01'),
-    ('carlos.ruiz',  'Carlos', 'Ruiz',    'carlos.ruiz@pac.internal',  1, '2025-06-15'),
-    ('marta.diaz',   'Marta',  'Díaz',    'marta.diaz@pac.internal',   2, '2024-09-01'),
-    ('jose.pereiro', 'José',   'Pereiró', 'jose.pereiro@pac.internal', 3, '2024-09-01');
+INSERT INTO empleados (uid, nombre, apellidos, email, rol, id_grupo_turno, fecha_alta) VALUES
+    ('ana.lopez',    'Ana',    'López',   'ana.lopez@pac.internal',    'usuarios', 1, '2025-02-01'),
+    ('carlos.ruiz',  'Carlos', 'Ruiz',    'carlos.ruiz@pac.internal',  'usuarios', 1, '2025-06-15'),
+    ('marta.diaz',   'Marta',  'Díaz',    'marta.diaz@pac.internal',   'gestion',  2, '2024-09-01'),
+    ('jose.pereiro', 'José',   'Pereiró', 'jose.pereiro@pac.internal', 'gestion',  3, '2024-09-01');
 
 -- Saldos 2026: 24 días laborables; Ana arrastró 3 días de 2025 ----------
 INSERT INTO saldos (uid, anio, dias_asignados, dias_arrastrados) VALUES

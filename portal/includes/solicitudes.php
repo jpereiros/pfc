@@ -6,6 +6,7 @@ require_once PAC_RAIZ . '/includes/calendario.php';
 require_once PAC_RAIZ . '/includes/notificar.php';
 
 // Ejecuta $f en una transacción. Si ya hay una abierta (pruebas), se integra en ella.
+// Los avisos por correo que genere $f se envían al confirmar y se descartan si se deshace.
 function en_transaccion(callable $f): mixed
 {
     $db = db();
@@ -16,11 +17,13 @@ function en_transaccion(callable $f): mixed
     try {
         $r = $f($db);
         $db->commit();
-        return $r;
     } catch (Throwable $e) {
         $db->rollBack();
+        avisos_descartar();
         throw $e;
     }
+    avisos_enviar();
+    return $r;
 }
 
 /**
@@ -199,6 +202,6 @@ function decidir_solicitud(int $id, string $gestor, string $decision, ?string $c
         $s = solicitud_pendiente($db, $id);
         $db->prepare('UPDATE solicitudes SET estado = ? WHERE id_solicitud = ?')->execute([$decision, $id]);
         registrar_historial($id, 'pendiente', $decision, $gestor, $comentario === '' ? null : $comentario);
-        notificar('solicitud_' . $decision, $s['uid'], ['id' => $id, 'gestor' => $gestor]);
+        notificar('solicitud_' . $decision, $s['uid'], ['id' => $id, 'gestor' => $gestor, 'comentario' => $comentario]);
     });
 }

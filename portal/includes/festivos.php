@@ -71,5 +71,5 @@ function validar_festivo(int $id, string $gestor, string $decision, ?string $com
         $db->rollBack();
         throw $e;
     }
-    notificar('festivo_' . $decision, $f['uid'], ['fecha' => $f['fecha'], 'gestor' => $gestor]);
+    notificar('festivo_' . $decision, $f['uid'], ['fecha' => $f['fecha'], 'gestor' => $gestor, 'comentario' => $comentario]);
 }

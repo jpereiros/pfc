@@ -32,7 +32,7 @@ function cabecera(string $titulo): void
 <main>
 <h1><?= e($titulo) ?></h1>
 <?php foreach (flashes() as $m): ?>
-<p class="<?= $m['tipo'] === 'ok' ? 'ok' : 'error' ?>"><?= e($m['texto']) ?></p>
+<p class="<?= in_array($m['tipo'], ['ok', 'aviso'], true) ? $m['tipo'] : 'error' ?>"><?= e($m['texto']) ?></p>
 <?php endforeach; ?>
     <?php
 }

@@ -3,7 +3,7 @@
 
 // Se llama en cada acceso correcto. La primera vez da de alta al empleado con
 // los datos de FreeIPA; las siguientes, los actualiza (por ejemplo, un cambio
-// de apellido o de correo hecho en el directorio).
+// de apellido, de correo o de grupo hecho en el directorio).
 // Devuelve false si el empleado está desactivado en el portal.
 function registrar_acceso(array $datos): bool
 {
@@ -11,16 +11,18 @@ function registrar_acceso(array $datos): bool
     $db->beginTransaction();
 
     $db->prepare(
-        'INSERT INTO empleados (uid, nombre, apellidos, email)
-         VALUES (:uid, :nombre, :apellidos, :email)
+        'INSERT INTO empleados (uid, nombre, apellidos, email, rol)
+         VALUES (:uid, :nombre, :apellidos, :email, :rol)
          ON DUPLICATE KEY UPDATE nombre = VALUES(nombre),
                                  apellidos = VALUES(apellidos),
-                                 email = VALUES(email)'
+                                 email = VALUES(email),
+                                 rol = VALUES(rol)'
     )->execute([
         'uid'       => $datos['uid'],
         'nombre'    => $datos['nombre'],
         'apellidos' => $datos['apellidos'],
         'email'     => $datos['email'],
+        'rol'       => $datos['rol'],
     ]);
 
     $consulta = $db->prepare('SELECT activo FROM empleados WHERE uid = ?');

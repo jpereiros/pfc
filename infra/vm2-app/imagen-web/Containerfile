@@ -9,6 +9,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# PHPMailer para los avisos por correo: versión fija y fichero comprobado con
+# SHA-256 (si cambia, la construcción falla). Solo se instala src/ y la licencia,
+# fuera de /var/www/html, que es el montaje del código del portal.
+ARG PHPMAILER_VERSION=7.1.1
+ARG PHPMAILER_SHA256=6c8210a20f2bdca42f398ea688042a17c572a52369449e80f5bf6ec7fbfce3e5
+RUN curl -fsSL -o /tmp/phpmailer.tar.gz \
+        https://github.com/PHPMailer/PHPMailer/archive/refs/tags/v${PHPMAILER_VERSION}.tar.gz \
+    && echo "${PHPMAILER_SHA256}  /tmp/phpmailer.tar.gz" | sha256sum -c - \
+    && mkdir -p /usr/local/lib/phpmailer \
+    && tar -xzf /tmp/phpmailer.tar.gz -C /usr/local/lib/phpmailer --strip-components=1 \
+        PHPMailer-${PHPMAILER_VERSION}/src PHPMailer-${PHPMAILER_VERSION}/LICENSE \
+    && rm /tmp/phpmailer.tar.gz
+
 # Módulos de Apache
 RUN a2enmod ssl headers rewrite
 
