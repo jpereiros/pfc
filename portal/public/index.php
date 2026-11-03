@@ -48,6 +48,9 @@ cabecera('Acceso');
 <?php if (isset($_GET['caducada'])): ?>
 <p class="aviso">La sesión se ha cerrado por inactividad.</p>
 <?php endif; ?>
+<?php if (isset($_GET['desactivado'])): ?>
+<p class="aviso">Tu acceso al portal se ha desactivado. Contacta con un gestor.</p>
+<?php endif; ?>
 <?php if ($error): ?>
 <p class="error"><?= e($error) ?></p>
 <?php endif; ?>

@@ -96,8 +96,9 @@ function exigir_sesion(): array
     $activo = db()->prepare('SELECT activo FROM empleados WHERE uid = ?');
     $activo->execute([$usuario['uid']]);
     if (!$activo->fetchColumn()) {
+        error_log("PAC acceso: uid={$usuario['uid']} resultado=desactivado sesion=cerrada");
         cerrar_sesion();
-        redirigir('/index.php');
+        redirigir('/index.php?desactivado=1');
     }
     header('Cache-Control: no-store');
     return $usuario;
