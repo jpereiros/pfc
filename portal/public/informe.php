@@ -29,7 +29,7 @@ if ($generar) {
         $errores = validar_informe($xml);
         if ($errores) {
             // No debería ocurrir: indicaría un dato inesperado o un error del portal.
-            error_log('PAC informe no válido: ' . implode(' | ', $errores));
+            error_log('PAC informe no valido: ' . implode(' | ', $errores));
             throw new ReglaException('El informe generado no es válido y no se muestra. El error ha quedado registrado.');
         }
         error_log("PAC informe: gestor={$gestor['uid']} tipo=$tipo anio=$anio "

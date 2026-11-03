@@ -103,6 +103,6 @@ function actualizar_empleado(string $uid, string $gestor, ?int $grupo, bool $act
         $db->rollBack();
         throw $e;
     }
-    error_log("PAC gestión: gestor=$gestor empleado=$uid grupo=" . ($grupo ?? 'ninguno')
+    error_log("PAC gestion: gestor=$gestor empleado=$uid grupo=" . ($grupo ?? 'ninguno')
         . " activo=" . (int) $activo . " saldo $anio=$asignados+$arrastrados");
 }
