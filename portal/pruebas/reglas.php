@@ -3,6 +3,8 @@
 // Se ejecuta dentro del contenedor web, fuera de la parte publicada:
 //   podman exec pac-web php /var/www/html/pruebas/reglas.php
 // Todo ocurre en una transacción que se deshace al final: no modifica datos.
+// Al empezar se prepara un escenario conocido, para que el resultado no dependa
+// de lo que haya en la base de datos.
 // Las pruebas se ejecutan siempre con fecha 1/11/2026, en PHP y en MariaDB, para
 // que el resultado no dependa del día en que se lancen.
 require_once dirname(__DIR__) . '/includes/arranque.php';
@@ -46,6 +48,22 @@ function disponibles(string $uid, int $anio): int
     return (int) $c->fetchColumn();
 }
 
+// Escenario de las pruebas: sin DELETE (pac_app no lo tiene), todo se deshace al final.
+$pruebas = "('ana.lopez', 'carlos.ruiz', 'marta.diaz', 'jose.pereiro')";
+$db->exec("UPDATE empleados
+           SET activo = 1,
+               id_grupo_turno = (SELECT g.id_grupo_turno FROM grupos_turno g
+                                 WHERE g.nombre = CASE uid WHEN 'marta.diaz' THEN '24x5'
+                                                           WHEN 'jose.pereiro' THEN '8x5'
+                                                           ELSE '24x7' END)
+           WHERE uid IN $pruebas");
+$db->exec("UPDATE ejercicios SET fecha_limite_arrastre = CONCAT(anio, '-03-31') WHERE anio IN (2026, 2027)");
+$db->exec("UPDATE saldos SET dias_asignados = 24, dias_arrastrados = 0 WHERE anio = 2026 AND uid IN $pruebas");
+$db->exec("UPDATE solicitudes SET estado = 'cancelada' WHERE estado IN ('pendiente', 'aprobada') AND uid IN $pruebas");
+$db->exec("UPDATE festivos_trabajados SET estado = 'pendiente' WHERE uid IN $pruebas");
+$db->exec("UPDATE festivos SET fecha = fecha + INTERVAL 100 YEAR WHERE YEAR(fecha) = 2027");
+$v_carlos = crear_solicitud('carlos.ruiz', 'vacaciones', '2026-11-16', '2026-11-20', null, 5);
+
 echo "== Cómputo de días\n";
 caso('José (8x5), vacaciones 21-31/12/2026: 9 días de lunes a viernes, 3 festivos (24, 25 y 31)',
      fn() => dias_de($GLOBALS['v_jose'] = crear_solicitud('jose.pereiro', 'vacaciones', '2026-12-21', '2026-12-31', null)), 'OK');
@@ -83,13 +101,13 @@ caso('Saldo de José tras el caso 1: 24 - 6',
      fn() => disponibles('jose.pereiro', 2026), 'OK 18');
 
 echo "\n== Cambios de estado\n";
-caso('Ana intenta cancelar una solicitud de Carlos (id 4)',
-     fn() => cancelar_solicitud(4, 'ana.lopez'), 'RECHAZO: Solo puedes');
-caso('Carlos cancela su solicitud pendiente (id 4): libera 5 días',
-     fn() => (cancelar_solicitud(4, 'carlos.ruiz') ? 'vuelven al saldo: ' : '') . 'saldo ' . disponibles('carlos.ruiz', 2026),
-     'OK vuelven al saldo: saldo 25');
+caso('Ana intenta cancelar una solicitud de Carlos',
+     fn() => cancelar_solicitud($GLOBALS['v_carlos'], 'ana.lopez'), 'RECHAZO: Solo puedes');
+caso('Carlos cancela su solicitud pendiente: libera 5 días',
+     fn() => (cancelar_solicitud($GLOBALS['v_carlos'], 'carlos.ruiz') ? 'vuelven al saldo: ' : '') . 'saldo ' . disponibles('carlos.ruiz', 2026),
+     'OK vuelven al saldo: saldo 24');
 caso('Carlos intenta cancelarla otra vez',
-     fn() => cancelar_solicitud(4, 'carlos.ruiz'), 'RECHAZO: La solicitud ya');
+     fn() => cancelar_solicitud($GLOBALS['v_carlos'], 'carlos.ruiz'), 'RECHAZO: La solicitud ya');
 caso('José deniega la solicitud de Ana sin motivo',
      fn() => decidir_solicitud($GLOBALS['v_ana'], 'jose.pereiro', 'denegada', ''), 'RECHAZO: Indica el motivo');
 caso('José aprueba la solicitud de Ana',
@@ -104,6 +122,8 @@ caso('Historial de la solicitud de Ana: creación y aprobación',
 echo "\n== Arrastre (2027, fecha límite 31/03/2027)\n";
 crear_saldo_si_falta('jose.pereiro', 2027);
 crear_saldo_si_falta('ana.lopez', 2027);
+$db->exec("UPDATE saldos SET dias_asignados = 24, dias_arrastrados = 18
+           WHERE anio = 2027 AND uid IN ('jose.pereiro', 'ana.lopez')");
 caso('José, vacaciones de 2027 sin festivos de 2027 cargados',
      fn() => crear_solicitud('jose.pereiro', 'vacaciones', '2027-03-29', '2027-04-02', null), 'RECHAZO: El calendario');
 $db->exec("INSERT INTO festivos (fecha, descripcion, ambito) VALUES
