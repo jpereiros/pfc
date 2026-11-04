@@ -28,5 +28,3 @@ GRANT INSERT, UPDATE ON pacdb.solicitudes          TO 'pac_app'@'%';
 
 -- Historial: solo añadir
 GRANT INSERT ON pacdb.historial_solicitudes TO 'pac_app'@'%';
-
-FLUSH PRIVILEGES;

@@ -27,8 +27,7 @@ if ($f_uid !== 'todos')     { $where[] = 's.uid = :uid'; $param['uid'] = $f_uid;
 $sql = "SELECT s.id_solicitud, s.uid, CONCAT(e.nombre, ' ', e.apellidos) AS empleado,
                COALESCE(g.nombre, 'sin grupo') AS grupo, g.calendario,
                t.nombre AS tipo, t.computo, s.fecha_inicio, s.fecha_fin, s.dias, s.dias_arrastre,
-               s.motivo, s.estado, s.fecha_solicitud, h.uid_actor, h.comentario, h.fecha AS fecha_decision,
-               v.disponibles
+               s.motivo, s.estado, s.fecha_solicitud, h.uid_actor, h.comentario, h.fecha AS fecha_decision
         FROM solicitudes s
         JOIN empleados e USING (uid)
         LEFT JOIN grupos_turno g USING (id_grupo_turno)
@@ -37,7 +36,6 @@ $sql = "SELECT s.id_solicitud, s.uid, CONCAT(e.nombre, ' ', e.apellidos) AS empl
                ON h.id_historial = (SELECT MAX(h2.id_historial) FROM historial_solicitudes h2
                                     WHERE h2.id_solicitud = s.id_solicitud
                                       AND h2.estado_nuevo IN ('aprobada', 'denegada'))
-        LEFT JOIN v_saldo_vacaciones v ON v.uid = s.uid AND v.anio = s.anio
         WHERE " . implode(' AND ', $where) . "
         ORDER BY s.fecha_inicio, s.uid";
 $c = $db->prepare($sql);

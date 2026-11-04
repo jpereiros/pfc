@@ -175,12 +175,13 @@ def main() -> int:
 
         total = time.monotonic() - inicio
         libre = shutil.disk_usage(DESTINO)
+        conservadas = copias_correctas()
         lineas = [f"La copia {nombre} se ha completado en {total:.0f} s.", ""]
         for fichero, clave in (("pacdb.sql.gz", "pacdb"), ("portal.tar.gz", "portal"), ("ipa-full.tar", "ipa")):
             lineas.append(f"  {fichero:<14} {tamano(final / fichero):>10}   {tiempos[clave]:.0f} s")
         lineas += ["",
-                   f"Copias conservadas ({len(copias_correctas())} de {CONSERVAR}): "
-                   + ", ".join(p.name for p in copias_correctas()),
+                   f"Copias conservadas ({len(conservadas)} de {CONSERVAR}): "
+                   + ", ".join(p.name for p in conservadas),
                    f"Copias borradas por retención: {', '.join(borradas) or 'ninguna'}",
                    f"Espacio libre en {DESTINO}: {libre.free / 2**30:.1f} GB de {libre.total / 2**30:.1f} GB"]
         registrar(f"Copia {nombre} correcta en {total:.0f} s ({tamano(final)})")

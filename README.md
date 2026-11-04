@@ -8,9 +8,8 @@ Proyecto fin de ciclo ASIR. Portal interno de gestión de vacaciones y ausencias
 | - | - |
 | `portal/` | Código del portal. Solo `public/` se publica en la web |
 | `db/` | Scripts de inicialización de la base de datos `pacdb` |
-| `infra/vm2-app/` | Imagen web, unidades Quadlet y systemd, y scripts de VM2 |
-| `copias/` | Copias de seguridad (Fase 5) |
-| `correo/` | Configuración de Postfix y Dovecot (Fase 5) |
+| `infra/vm1-core/` | Script y regla de sudo de la copia de FreeIPA en VM1 |
+| `infra/vm2-app/` | Imagen web, unidades Quadlet y systemd, y scripts de VM2 (despliegue, certificado TLS y copias de seguridad) |
 
 ## Laboratorio
 
