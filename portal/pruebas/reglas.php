@@ -3,12 +3,15 @@
 // Se ejecuta dentro del contenedor web, fuera de la parte publicada:
 //   podman exec pac-web php /var/www/html/pruebas/reglas.php
 // Todo ocurre en una transacción que se deshace al final: no modifica datos.
-// Las fechas son de noviembre de 2026 en adelante (fecha de las pruebas: 1/11/2026).
+// Las pruebas se ejecutan siempre con fecha 1/11/2026, en PHP y en MariaDB, para
+// que el resultado no dependa del día en que se lancen.
 require_once dirname(__DIR__) . '/includes/arranque.php';
 require_once PAC_RAIZ . '/includes/empleados.php';
 require_once PAC_RAIZ . '/includes/solicitudes.php';
 
+define('PAC_HOY', '2026-11-01');
 $db = db();
+$db->exec("SET timestamp = UNIX_TIMESTAMP('" . PAC_HOY . "')");   // CURRENT_DATE de esta conexión
 $db->beginTransaction();
 $n = 0;
 $fallos = 0;

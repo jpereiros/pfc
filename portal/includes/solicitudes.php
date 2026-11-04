@@ -61,7 +61,8 @@ function crear_solicitud(string $uid, string $codigo_tipo, string $inicio, strin
         $tipo = $tipo->fetch() ?: throw new ReglaException('Tipo de ausencia no válido.');
 
         // Solo las bajas médicas pueden registrarse con fechas ya pasadas.
-        $hoy = new DateTimeImmutable('today');
+        // PAC_HOY solo lo define pruebas/reglas.php, que se ejecuta con fecha fija.
+        $hoy = new DateTimeImmutable(defined('PAC_HOY') ? PAC_HOY : 'today');
         if ($tipo['codigo'] !== 'baja_medica' && $ini < $hoy) {
             throw new ReglaException('Solo las bajas médicas pueden empezar en una fecha pasada.');
         }
