@@ -6,6 +6,27 @@
 // Fuera de una transacción se envía en el momento.
 use PHPMailer\PHPMailer\PHPMailer;
 
+// Ejecuta $f en una transacción. Si ya hay una abierta (pruebas), se integra en ella.
+// Los avisos por correo que genere $f se envían al confirmar y se descartan si se deshace.
+function en_transaccion(callable $f): mixed
+{
+    $db = db();
+    if ($db->inTransaction()) {
+        return $f($db);
+    }
+    $db->beginTransaction();
+    try {
+        $r = $f($db);
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollBack();
+        avisos_descartar();
+        throw $e;
+    }
+    avisos_enviar();
+    return $r;
+}
+
 function notificar(string $evento, string $para, array $datos = []): void
 {
     $pendientes = &avisos_pendientes();

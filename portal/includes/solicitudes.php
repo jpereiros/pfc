@@ -3,28 +3,8 @@
 // Cada operación se ejecuta en una transacción: la solicitud y su línea de
 // historial se guardan juntas o no se guarda ninguna.
 require_once PAC_RAIZ . '/includes/calendario.php';
+require_once PAC_RAIZ . '/includes/empleados.php';
 require_once PAC_RAIZ . '/includes/notificar.php';
-
-// Ejecuta $f en una transacción. Si ya hay una abierta (pruebas), se integra en ella.
-// Los avisos por correo que genere $f se envían al confirmar y se descartan si se deshace.
-function en_transaccion(callable $f): mixed
-{
-    $db = db();
-    if ($db->inTransaction()) {
-        return $f($db);
-    }
-    $db->beginTransaction();
-    try {
-        $r = $f($db);
-        $db->commit();
-    } catch (Throwable $e) {
-        $db->rollBack();
-        avisos_descartar();
-        throw $e;
-    }
-    avisos_enviar();
-    return $r;
-}
 
 /**
  * Crea una solicitud en estado pendiente y devuelve su id.
@@ -159,13 +139,25 @@ function registrar_historial(int $id, ?string $anterior, string $nuevo, string $
 // Lee y bloquea una solicitud pendiente para cambiar su estado.
 function solicitud_pendiente(PDO $db, int $id): array
 {
-    $s = $db->prepare('SELECT id_solicitud, uid, estado FROM solicitudes WHERE id_solicitud = ? FOR UPDATE');
+    $s = $db->prepare('SELECT s.id_solicitud, s.uid, s.estado, s.anio, s.dias, s.dias_arrastre, t.consume_saldo
+                       FROM solicitudes s JOIN tipos_ausencia t USING (id_tipo)
+                       WHERE s.id_solicitud = ? FOR UPDATE');
     $s->execute([$id]);
     $s = $s->fetch() ?: throw new ReglaException('La solicitud no existe.');
     if ($s['estado'] !== 'pendiente') {
         throw new ReglaException("La solicitud ya está {$s['estado']}.");
     }
     return $s;
+}
+
+// Los días de unas vacaciones denegadas o canceladas vuelven solos al saldo de su
+// año. Si ese año ya terminó, pasan al arrastre del siguiente. Los que salían del
+// arrastre anterior no vuelven: ese arrastre ya ha caducado.
+function devolver_dias(array $s): void
+{
+    if ($s['consume_saldo']) {
+        sumar_al_arrastre($s['uid'], (int) $s['anio'], $s['dias'] - $s['dias_arrastre']);
+    }
 }
 
 // El empleado cancela una solicitud suya que aún está pendiente.
@@ -179,8 +171,8 @@ function cancelar_solicitud(int $id, string $uid): bool
         }
         $db->prepare("UPDATE solicitudes SET estado = 'cancelada' WHERE id_solicitud = ?")->execute([$id]);
         registrar_historial($id, 'pendiente', 'cancelada', $uid, null);
-        return (bool) $db->query('SELECT t.consume_saldo FROM solicitudes s JOIN tipos_ausencia t USING (id_tipo)
-                                  WHERE s.id_solicitud = ' . $id)->fetchColumn();
+        devolver_dias($s);
+        return (bool) $s['consume_saldo'];
     });
 }
 
@@ -203,6 +195,9 @@ function decidir_solicitud(int $id, string $gestor, string $decision, ?string $c
         $s = solicitud_pendiente($db, $id);
         $db->prepare('UPDATE solicitudes SET estado = ? WHERE id_solicitud = ?')->execute([$decision, $id]);
         registrar_historial($id, 'pendiente', $decision, $gestor, $comentario === '' ? null : $comentario);
+        if ($decision === 'denegada') {
+            devolver_dias($s);
+        }
         notificar('solicitud_' . $decision, $s['uid'], ['id' => $id, 'gestor' => $gestor, 'comentario' => $comentario]);
     });
 }

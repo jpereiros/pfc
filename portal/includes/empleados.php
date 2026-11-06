@@ -1,5 +1,6 @@
 <?php
 // Alta automática del empleado y saldo del año en curso.
+require_once PAC_RAIZ . '/includes/notificar.php';
 
 // Se llama en cada acceso correcto. La primera vez da de alta al empleado con
 // los datos de FreeIPA; las siguientes, los actualiza (por ejemplo, un cambio
@@ -37,29 +38,43 @@ function registrar_acceso(array $datos): bool
     return $activo;
 }
 
+// Días que el empleado arrastra al año indicado: los que no disfrutó el anterior.
+// Se toman de v_saldo_vacaciones: pasada la fecha límite de ese año, "disponibles"
+// son justo sus días propios sin gastar (el arrastre antiguo ya ha caducado).
+function arrastre_previsto(string $uid, int $anio): int
+{
+    $c = db()->prepare('SELECT GREATEST(disponibles, 0) FROM v_saldo_vacaciones WHERE uid = ? AND anio = ?');
+    $c->execute([$uid, $anio - 1]);
+    return (int) $c->fetchColumn();
+}
+
+// El arrastre se calcula al crear el saldo. Lo que un año ya terminado recupere
+// después (festivo validado, vacaciones denegadas) se suma al saldo del año siguiente.
+// Mientras el año sigue abierto no se suma: esos días aún se pueden usar en él.
+function sumar_al_arrastre(string $uid, int $anio, int $dias): void
+{
+    db()->prepare('UPDATE saldos SET dias_arrastrados = dias_arrastrados + ?
+                   WHERE uid = ? AND anio = ? AND anio <= YEAR(CURRENT_DATE)')
+        ->execute([$dias, $uid, $anio + 1]);
+}
+
 // Saldo del año indicado, solo si el empleado todavía no lo tiene y el año
 // existe en ejercicios. Días asignados: los del convenio (24 laborables).
-// Días arrastrados: los que no disfrutó el año anterior. Se toman de
-// v_saldo_vacaciones: pasada la fecha límite de ese año, "disponibles" son
-// justo sus días propios sin gastar (el arrastre antiguo ya ha caducado).
 // Las altas a mitad de año no se prorratean: el gestor ajusta el saldo.
 function crear_saldo_si_falta(string $uid, int $anio): void
 {
     db()->prepare(
         'INSERT INTO saldos (uid, anio, dias_asignados, dias_arrastrados)
-         SELECT :uid, e.anio, :dias,
-                COALESCE((SELECT GREATEST(v.disponibles, 0)
-                          FROM v_saldo_vacaciones v
-                          WHERE v.uid = :uid2 AND v.anio = e.anio - 1), 0)
+         SELECT :uid, e.anio, :dias, :arrastre
          FROM ejercicios e
          WHERE e.anio = :anio
            AND NOT EXISTS (SELECT 1 FROM saldos s WHERE s.uid = :uid3 AND s.anio = e.anio)'
     )->execute([
         'uid'  => $uid,
-        'uid2' => $uid,
         'uid3' => $uid,
         'anio' => $anio,
         'dias' => config()['portal']['saldo_inicial'],
+        'arrastre' => arrastre_previsto($uid, $anio),
     ]);
 }
 
@@ -76,9 +91,7 @@ function actualizar_empleado(string $uid, string $gestor, ?int $grupo, bool $act
         throw new ReglaException('Los días deben estar entre 0 y 366.');
     }
 
-    $db = db();
-    $db->beginTransaction();
-    try {
+    en_transaccion(function (PDO $db) use ($uid, $grupo, $activo, $anio, $asignados, $arrastrados): void {
         $db->prepare('UPDATE empleados SET id_grupo_turno = ?, activo = ? WHERE uid = ?')
            ->execute([$grupo, (int) $activo, $uid]);
 
@@ -98,11 +111,7 @@ function actualizar_empleado(string $uid, string $gestor, ?int $grupo, bool $act
         if ($d < 0) {
             throw new ReglaException("Con ese saldo, al empleado le quedarían $d días: ya tiene más días solicitados.");
         }
-        $db->commit();
-    } catch (Throwable $e) {
-        $db->rollBack();
-        throw $e;
-    }
+    });
     error_log("PAC gestion: gestor=$gestor empleado=$uid grupo=" . ($grupo ?? 'ninguno')
         . " activo=" . (int) $activo . " saldo $anio=$asignados+$arrastrados");
 }

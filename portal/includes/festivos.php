@@ -1,6 +1,7 @@
 <?php
 // Festivos trabajados: los declara el empleado y los valida un gestor.
 // Cada festivo validado suma un día al saldo del año del festivo.
+require_once PAC_RAIZ . '/includes/empleados.php';
 require_once PAC_RAIZ . '/includes/notificar.php';
 
 // Festivos que el empleado puede declarar: ya pasados (o de hoy), del año
@@ -48,9 +49,7 @@ function validar_festivo(int $id, string $gestor, string $decision, ?string $com
         throw new ReglaException('El comentario no puede superar los 255 caracteres.');
     }
 
-    $db = db();
-    $db->beginTransaction();
-    try {
+    en_transaccion(function (PDO $db) use ($id, $gestor, $decision, $comentario): void {
         $f = $db->prepare('SELECT ft.uid, ft.estado, f.fecha FROM festivos_trabajados ft
                            JOIN festivos f USING (id_festivo)
                            WHERE ft.id_festivo_trabajado = ? FOR UPDATE');
@@ -66,10 +65,9 @@ function validar_festivo(int $id, string $gestor, string $decision, ?string $com
                       SET estado = ?, validado_por = ?, fecha_validacion = NOW(), comentario = ?
                       WHERE id_festivo_trabajado = ?')
            ->execute([$decision, $gestor, $comentario === '' ? null : $comentario, $id]);
-        $db->commit();
-    } catch (Throwable $e) {
-        $db->rollBack();
-        throw $e;
-    }
-    notificar('festivo_' . $decision, $f['uid'], ['fecha' => $f['fecha'], 'gestor' => $gestor, 'comentario' => $comentario]);
+        if ($decision === 'validado') {
+            sumar_al_arrastre($f['uid'], (int) substr($f['fecha'], 0, 4), 1);
+        }
+        notificar('festivo_' . $decision, $f['uid'], ['fecha' => $f['fecha'], 'gestor' => $gestor, 'comentario' => $comentario]);
+    });
 }

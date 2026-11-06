@@ -110,7 +110,8 @@ function rol_desde_grupos(array $memberOf): ?string
     return null;
 }
 
-// Mensajes para el usuario: no indican si el usuario existe.
+// Mensajes para el usuario. Credenciales erróneas y usuario inexistente dan el mismo
+// mensaje; el de cuenta bloqueada solo puede salir con una cuenta que exista.
 function mensaje_fallo(string $motivo): string
 {
     return match ($motivo) {

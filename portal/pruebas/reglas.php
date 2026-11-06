@@ -10,6 +10,7 @@
 require_once dirname(__DIR__) . '/includes/arranque.php';
 require_once PAC_RAIZ . '/includes/empleados.php';
 require_once PAC_RAIZ . '/includes/solicitudes.php';
+require_once PAC_RAIZ . '/includes/festivos.php';
 
 define('PAC_HOY', '2026-11-01');
 $db = db();
@@ -137,6 +138,40 @@ caso('Ana (24x7), mismo periodo con 2 de sus 6 días antes del límite',
      fn() => dias_de(crear_solicitud('ana.lopez', 'vacaciones', '2027-03-29', '2027-04-04', null, 6, 2)), 'OK');
 caso('José, 26 días en julio-agosto de 2027: le quedan 22 propios y el arrastre caduca en marzo',
      fn() => crear_solicitud('jose.pereiro', 'vacaciones', '2027-07-01', '2027-08-05', null), 'RECHAZO: Saldo insuficiente');
+
+echo "\n== Cambio de año\n";
+function arrastrados(string $uid, int $anio): int
+{
+    $c = db()->prepare('SELECT dias_arrastrados FROM saldos WHERE uid = ? AND anio = ?');
+    $c->execute([$uid, $anio]);
+    return (int) $c->fetchColumn();
+}
+
+$v_ana2 = crear_solicitud('ana.lopez', 'vacaciones', '2026-12-01', '2026-12-01', null, 1);
+caso('Ana deniega en 2026: el año sigue abierto, el arrastre de 2027 no cambia (18)',
+     fn() => decidir_solicitud($GLOBALS['v_ana2'], 'jose.pereiro', 'denegada', 'prueba') ?? arrastrados('ana.lopez', 2027), 'OK 18');
+
+$v_marta1 = crear_solicitud('marta.diaz', 'vacaciones', '2026-12-14', '2026-12-18', null);   // 5 laborables
+$v_marta2 = crear_solicitud('marta.diaz', 'vacaciones', '2026-12-21', '2026-12-23', null);   // 3 laborables
+$db->exec("SET timestamp = UNIX_TIMESTAMP('2027-01-04')");
+crear_saldo_si_falta('marta.diaz', 2027);
+caso('Marta, primer acceso de 2027: arrastra 24 - 8 solicitados',
+     fn() => arrastrados('marta.diaz', 2027), 'OK 16');
+caso('Vacaciones de diciembre denegadas en enero: 5 días vuelven al arrastre',
+     fn() => decidir_solicitud($GLOBALS['v_marta1'], 'jose.pereiro', 'denegada', 'prueba') ?? arrastrados('marta.diaz', 2027), 'OK 21');
+caso('Vacaciones de diciembre canceladas en enero: 3 días más',
+     fn() => (cancelar_solicitud($GLOBALS['v_marta2'], 'marta.diaz') ? '' : 'no consumía saldo ') . arrastrados('marta.diaz', 2027), 'OK 24');
+$festivo = $db->query("SELECT id_festivo FROM festivos WHERE fecha = '2026-12-08'")->fetchColumn();
+declarar_festivo('marta.diaz', (int) $festivo);
+$declaracion = (int) $db->lastInsertId();
+caso('Festivo de diciembre validado en enero: suma 1 al arrastre',
+     fn() => validar_festivo($GLOBALS['declaracion'], 'jose.pereiro', 'validado', null) ?? arrastrados('marta.diaz', 2027), 'OK 25');
+caso('Gestor guarda en enero a un empleado sin saldo de 2027 con el arrastre propuesto',
+     function () {
+         $previsto = arrastre_previsto('carlos.ruiz', 2027);
+         actualizar_empleado('carlos.ruiz', 'jose.pereiro', 1, true, 2027, 24, $previsto);
+         return "$previsto = " . arrastrados('carlos.ruiz', 2027);
+     }, 'OK 24 = 24');
 
 $db->rollBack();
 echo "\n$n casos, $fallos no coinciden con lo esperado. Transacción deshecha: no se ha modificado ningún dato.\n";

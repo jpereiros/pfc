@@ -85,7 +85,7 @@ menu_gestion('/empleados_gestion.php');
         <td><input type="number" name="asignados" form="<?= $form ?>" min="0" max="366" class="corto"
                    value="<?= e($p['asignados'] ?? config()['portal']['saldo_inicial']) ?>"></td>
         <td><input type="number" name="arrastrados" form="<?= $form ?>" min="0" max="366" class="corto"
-                   value="<?= e($p['arrastrados'] ?? 0) ?>"></td>
+                   value="<?= e($p['arrastrados'] ?? arrastre_previsto($p['uid'], (int) $f_anio)) ?>"></td>
         <td><?= e($p['reservados'] ?? '-') ?></td>
         <td><?= $p['disponibles'] === null ? '<small>sin saldo</small>' : '<strong>' . e($p['disponibles']) . '</strong>' ?></td>
         <td><form method="post" action="/empleados_gestion.php?anio=<?= e(urlencode($f_anio)) ?>" id="<?= $form ?>">
