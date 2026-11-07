@@ -31,7 +31,8 @@ CONSERVAR = 7
 HOME = Path.home()
 PORTAL = ["pac/web/html", "pac/db/init", "pac/tls", ".config/containers/systemd"]   # relativos a $HOME
 VOLCADO = ["podman", "exec", "pac-db", "sh", "-c",
-           'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" --single-transaction --databases pacdb']
+           # La clave por entorno y no con -p: en la línea de órdenes se vería con ps en VM2
+           'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb-dump -u root --single-transaction --databases pacdb']
 IPA = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=30",
        "-i", str(HOME / ".ssh/copias_core"), "copias@core.pac.internal", "pac-ipa-backup"]
 CORREO_A = "sistemas@pac.internal"
@@ -162,7 +163,6 @@ def main() -> int:
             tiempos = hacer_copia(parcial)
             final = DESTINO / nombre
             parcial.rename(final)
-            borradas = aplicar_retencion()
         except Exception as e:
             shutil.rmtree(parcial, ignore_errors=True)
             registrar(f"ERROR en la copia {nombre}: {e}")
@@ -172,6 +172,15 @@ def main() -> int:
                       f"Detalle: journalctl -t pac-copia\n")
             enviar_correo(f"[PAC copias] ERROR {nombre}", cuerpo)
             return 1
+
+        # La copia ya está guardada: un fallo al borrar las antiguas no la invalida
+        try:
+            borradas = aplicar_retencion()
+            error_retencion = None
+        except Exception as e:
+            borradas = []
+            error_retencion = e
+            registrar(f"ERROR en la retención tras la copia {nombre}: {e}")
 
         total = time.monotonic() - inicio
         libre = shutil.disk_usage(DESTINO)
@@ -185,6 +194,11 @@ def main() -> int:
                    f"Copias borradas por retención: {', '.join(borradas) or 'ninguna'}",
                    f"Espacio libre en {DESTINO}: {libre.free / 2**30:.1f} GB de {libre.total / 2**30:.1f} GB"]
         registrar(f"Copia {nombre} correcta en {total:.0f} s ({tamano(final)})")
+        if error_retencion:
+            lineas += ["", "AVISO: la copia es correcta, pero no se han podido borrar todas las copias antiguas.",
+                       f"Error: {error_retencion}", "Revisa el espacio y los permisos de /backups."]
+            enviar_correo(f"[PAC copias] OK {nombre}, ERROR en la retención", "\n".join(lineas) + "\n")
+            return 1
         enviar_correo(f"[PAC copias] OK {nombre}", "\n".join(lineas) + "\n")
         return 0
 
