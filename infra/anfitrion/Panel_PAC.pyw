@@ -532,8 +532,12 @@ class PanelPAC:
             initialdir=BASE_DIR, initialfile=f"log_PAC_{datetime.now():%Y%m%d_%H%M%S}.txt",
             defaultextension=".txt", filetypes=[("Texto", "*.txt")])
         if ruta:
-            with open(ruta, "w", encoding="utf-8") as f:
-                f.write(self.txt_log.get("1.0", tk.END))
+            try:
+                with open(ruta, "w", encoding="utf-8") as f:
+                    f.write(self.txt_log.get("1.0", tk.END))
+            except OSError as e:
+                messagebox.showerror("Guardar log", f"No se pudo guardar el log:\n{e}")
+                return
             self.log(f"Log guardado en {ruta}", "info")
 
     # ───────────── Acciones (botones) ─────────────
@@ -679,7 +683,7 @@ class PanelPAC:
             self._avance()
 
             inicio = time.time()
-            # Solo si la acabamos de arrancar: en VM3 (gui) podría escribir en una ventana abierta
+            # VM ya en marcha: no se envía Enter a VM3 (gui), podría escribir en una ventana abierta
             proximo_enter = (float("inf") if est in ("running", "paused") and m["modo"] == "gui"
                              else inicio + ESPERA_ENTER)
             for p in m["puertos"]:
