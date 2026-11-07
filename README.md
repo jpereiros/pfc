@@ -10,6 +10,7 @@ Proyecto fin de ciclo ASIR. Portal interno de gestión de vacaciones y ausencias
 | `db/` | Scripts de inicialización de la base de datos `pacdb` |
 | `infra/vm1-core/` | Script y regla de sudo de la copia de FreeIPA en VM1 |
 | `infra/vm2-app/` | Imagen web, unidades Quadlet y systemd, y scripts de VM2 (despliegue, certificado TLS y copias de seguridad) |
+| `infra/anfitrion/` | Panel de control del laboratorio (Windows): arranque y parada ordenados de las VMs con VirtualBox |
 
 ## Laboratorio
 
