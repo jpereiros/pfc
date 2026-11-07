@@ -121,6 +121,8 @@ caso('Historial de la solicitud de Ana: creación y aprobación',
                                 ->fetchAll(PDO::FETCH_COLUMN)), 'OK ->pendiente por ana.lopez, pendiente>aprobada por jose.pereiro');
 
 echo "\n== Arrastre (2027, fecha límite 31/03/2027)\n";
+// En el portal el saldo de 2027 no existe hasta enero. Aquí se crea antes, sin pasar
+// por actualizar_empleado, solo para probar el reparto del arrastre.
 crear_saldo_si_falta('jose.pereiro', 2027);
 crear_saldo_si_falta('ana.lopez', 2027);
 $db->exec("UPDATE saldos SET dias_asignados = 24, dias_arrastrados = 18
@@ -150,6 +152,10 @@ function arrastrados(string $uid, int $anio): int
 $v_ana2 = crear_solicitud('ana.lopez', 'vacaciones', '2026-12-01', '2026-12-01', null, 1);
 caso('Ana deniega en 2026: el año sigue abierto, el arrastre de 2027 no cambia (18)',
      fn() => decidir_solicitud($GLOBALS['v_ana2'], 'jose.pereiro', 'denegada', 'prueba') ?? arrastrados('ana.lopez', 2027), 'OK 18');
+caso('Gestor guarda en noviembre el saldo de 2027 de Carlos',
+     fn() => actualizar_empleado('carlos.ruiz', 'jose.pereiro', 1, true, 2027, 24, 0), 'RECHAZO: El saldo de 2027 se crea');
+caso('Marta, sin saldo de 2027, pide en noviembre vacaciones de enero de 2027',
+     fn() => crear_solicitud('marta.diaz', 'vacaciones', '2027-01-11', '2027-01-15', null), 'RECHAZO: Las vacaciones de 2027 se pueden');
 
 $v_marta1 = crear_solicitud('marta.diaz', 'vacaciones', '2026-12-14', '2026-12-18', null);   // 5 laborables
 $v_marta2 = crear_solicitud('marta.diaz', 'vacaciones', '2026-12-21', '2026-12-23', null);   // 3 laborables

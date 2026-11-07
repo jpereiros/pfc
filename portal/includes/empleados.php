@@ -92,6 +92,12 @@ function actualizar_empleado(string $uid, string $gestor, ?int $grupo, bool $act
     }
 
     en_transaccion(function (PDO $db) use ($uid, $grupo, $activo, $anio, $asignados, $arrastrados): void {
+        // El arrastre de un año no se conoce hasta que termina el anterior: un saldo
+        // creado antes lo dejaría fijo aunque el empleado siga gastando o recuperando días.
+        // Misma fuente de fecha que sumar_al_arrastre.
+        if ($anio > (int) $db->query('SELECT YEAR(CURRENT_DATE)')->fetchColumn()) {
+            throw new ReglaException("El saldo de $anio se crea a partir del 1 de enero de $anio.");
+        }
         $db->prepare('UPDATE empleados SET id_grupo_turno = ?, activo = ? WHERE uid = ?')
            ->execute([$grupo, (int) $activo, $uid]);
 

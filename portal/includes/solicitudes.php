@@ -75,7 +75,9 @@ function crear_solicitud(string $uid, string $codigo_tipo, string $inicio, strin
             $s = $db->prepare('SELECT disponibles, arrastre_vigente, fecha_limite_arrastre
                                FROM v_saldo_vacaciones WHERE uid = ? AND anio = ?');
             $s->execute([$uid, $anio]);
-            $s = $s->fetch() ?: throw new ReglaException("No tienes saldo de vacaciones asignado para $anio.");
+            $s = $s->fetch() ?: throw new ReglaException($anio > (int) $hoy->format('Y')
+                ? "Las vacaciones de $anio se pueden solicitar a partir del 1 de enero de $anio."
+                : "No tienes saldo de vacaciones asignado para $anio.");
 
             $arrastre = calcular_arrastre($ini, $ffin, $dias, (int) $s['arrastre_vigente'],
                                           new DateTimeImmutable($s['fecha_limite_arrastre']),

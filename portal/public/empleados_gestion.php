@@ -8,7 +8,7 @@ require_once PAC_RAIZ . '/includes/plantilla.php';
 $gestor = exigir_gestor();
 $db = db();
 
-$anios = $db->query('SELECT anio FROM ejercicios ORDER BY anio')->fetchAll(PDO::FETCH_COLUMN);
+$anios = $db->query('SELECT anio FROM ejercicios WHERE anio <= YEAR(CURRENT_DATE) ORDER BY anio')->fetchAll(PDO::FETCH_COLUMN);
 $grupos = $db->query('SELECT id_grupo_turno, nombre FROM grupos_turno WHERE activo = 1 ORDER BY nombre')
              ->fetchAll(PDO::FETCH_KEY_PAIR);
 $f_anio = filtro('anio', array_map('strval', $anios), date('Y'));
