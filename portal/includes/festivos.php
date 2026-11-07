@@ -4,8 +4,13 @@
 require_once PAC_RAIZ . '/includes/empleados.php';
 require_once PAC_RAIZ . '/includes/notificar.php';
 
-// Festivos que el empleado puede declarar: ya pasados (o de hoy), del año
-// en curso o del anterior, y que todavía no ha declarado.
+// Un festivo (alias f) se puede declarar y validar durante su año y, si es del año
+// anterior, hasta la fecha límite del arrastre: después el día ya no se podría usar.
+const FESTIVO_EN_PLAZO = '(YEAR(f.fecha) = YEAR(CURRENT_DATE)
+     OR CURRENT_DATE <= (SELECT ej.fecha_limite_arrastre FROM ejercicios ej WHERE ej.anio = YEAR(f.fecha) + 1))';
+
+// Festivos que el empleado puede declarar: ya pasados (o de hoy), dentro de
+// plazo y que todavía no ha declarado.
 function festivos_declarables(string $uid): array
 {
     $c = db()->prepare(
@@ -13,7 +18,7 @@ function festivos_declarables(string $uid): array
          FROM festivos f
          WHERE f.activo = 1
            AND f.fecha <= CURRENT_DATE
-           AND YEAR(f.fecha) >= YEAR(CURRENT_DATE) - 1
+           AND ' . FESTIVO_EN_PLAZO . '
            AND NOT EXISTS (SELECT 1 FROM festivos_trabajados ft
                            WHERE ft.uid = ? AND ft.id_festivo = f.id_festivo)
          ORDER BY f.fecha DESC'
@@ -50,7 +55,8 @@ function validar_festivo(int $id, string $gestor, string $decision, ?string $com
     }
 
     en_transaccion(function (PDO $db) use ($id, $gestor, $decision, $comentario): void {
-        $f = $db->prepare('SELECT ft.uid, ft.estado, f.fecha FROM festivos_trabajados ft
+        $f = $db->prepare('SELECT ft.uid, ft.estado, f.fecha, ' . FESTIVO_EN_PLAZO . ' AS en_plazo
+                           FROM festivos_trabajados ft
                            JOIN festivos f USING (id_festivo)
                            WHERE ft.id_festivo_trabajado = ? FOR UPDATE');
         $f->execute([$id]);
@@ -60,6 +66,9 @@ function validar_festivo(int $id, string $gestor, string $decision, ?string $com
         }
         if ($f['uid'] === $gestor) {
             throw new ReglaException('No puedes validar tus propios festivos trabajados.');
+        }
+        if ($decision === 'validado' && !$f['en_plazo']) {
+            throw new ReglaException('Ha pasado la fecha límite del arrastre: ese festivo ya no suma días. Solo se puede rechazar.');
         }
         $db->prepare('UPDATE festivos_trabajados
                       SET estado = ?, validado_por = ?, fecha_validacion = NOW(), comentario = ?

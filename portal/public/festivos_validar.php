@@ -23,7 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $filas = $db->query(
     "SELECT ft.id_festivo_trabajado, ft.uid, CONCAT(e.nombre, ' ', e.apellidos) AS empleado,
             COALESCE(g.nombre, 'sin grupo') AS grupo, f.fecha, f.descripcion, ft.estado,
-            ft.fecha_declaracion, ft.validado_por, ft.fecha_validacion, ft.comentario
+            ft.fecha_declaracion, ft.validado_por, ft.fecha_validacion, ft.comentario,
+            " . FESTIVO_EN_PLAZO . " AS en_plazo
      FROM festivos_trabajados ft
      JOIN festivos f USING (id_festivo)
      JOIN empleados e USING (uid)
@@ -56,7 +57,9 @@ menu_gestion('/festivos_validar.php');
                 <?= csrf_campo() ?>
                 <input type="hidden" name="id" value="<?= e($f['id_festivo_trabajado']) ?>">
                 <input type="text" name="comentario" maxlength="255" placeholder="Comentario (obligatorio al rechazar)">
+                <?php if ($f['en_plazo']): ?>
                 <button type="submit" name="decision" value="validado">Validar</button>
+                <?php endif; ?>
                 <button type="submit" name="decision" value="rechazado" class="secundario">Rechazar</button>
             </form>
         <?php else: ?>

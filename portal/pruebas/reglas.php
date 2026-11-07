@@ -179,5 +179,17 @@ caso('Gestor guarda en enero a un empleado sin saldo de 2027 con el arrastre pro
          return "$previsto = " . arrastrados('carlos.ruiz', 2027);
      }, 'OK 24 = 24');
 
+// Otro festivo de 2026 que Marta declara en enero y nadie valida antes del 31/03/2027.
+$otro = array_values(array_filter(festivos_declarables('marta.diaz'), fn($f) => str_starts_with($f['fecha'], '2026')))[0];
+declarar_festivo('marta.diaz', (int) $otro['id_festivo']);
+$tardia = (int) $db->lastInsertId();
+$db->exec("SET timestamp = UNIX_TIMESTAMP('2027-04-05')");
+caso('Abril de 2027: ya no se ofrece ningún festivo de 2026 para declarar',
+     fn() => count(array_filter(festivos_declarables('marta.diaz'), fn($f) => str_starts_with($f['fecha'], '2026'))), 'OK 0');
+caso('Abril de 2027: validar un festivo de 2026 declarado en enero',
+     fn() => validar_festivo($GLOBALS['tardia'], 'jose.pereiro', 'validado', null), 'RECHAZO: Ha pasado la fecha límite');
+caso('Abril de 2027: rechazar ese mismo festivo sí se puede',
+     fn() => validar_festivo($GLOBALS['tardia'], 'jose.pereiro', 'rechazado', 'fuera de plazo') ?? 'rechazado', 'OK rechazado');
+
 $db->rollBack();
 echo "\n$n casos, $fallos no coinciden con lo esperado. Transacción deshecha: no se ha modificado ningún dato.\n";
