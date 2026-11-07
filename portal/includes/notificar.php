@@ -160,9 +160,17 @@ function texto_aviso(string $evento, array $datos): array
                 . "Está pendiente de validación en el área de gestión del portal:\n$url/festivos_validar.php"];
     }
     if ($evento === 'festivo_validado') {
+        // Un festivo del año anterior ya no suma a ese año, que está cerrado, sino a su arrastre.
+        $c = $db->prepare('SELECT YEAR(?) < YEAR(CURRENT_DATE), fecha_limite_arrastre
+                           FROM ejercicios WHERE anio = YEAR(?) + 1');
+        $c->execute([$datos['fecha'], $datos['fecha']]);
+        [$cerrado, $limite] = $c->fetch(PDO::FETCH_NUM) ?: [0, null];
+        $suma = $cerrado
+            ? 'Suma un día al arrastre de ' . substr($limite, 0, 4) . ', que puedes usar hasta el ' . $fecha($limite)
+            : 'Suma un día a tu saldo de vacaciones de ' . substr($datos['fecha'], 0, 4);
         return ["Festivo trabajado validado: $festivo",
                 "Tu declaración del festivo $festivo ha sido validada por " . $nombre($datos['gestor']) . ".\n"
-                . 'Suma un día a tu saldo de vacaciones de ' . substr($datos['fecha'], 0, 4) . ".\n"
+                . "$suma.\n"
                 . "\nPuedes consultarlo en el portal:\n$url/inicio.php"];
     }
     return ["Festivo trabajado rechazado: $festivo",

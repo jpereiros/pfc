@@ -11,6 +11,7 @@ require_once dirname(__DIR__) . '/includes/arranque.php';
 require_once PAC_RAIZ . '/includes/empleados.php';
 require_once PAC_RAIZ . '/includes/solicitudes.php';
 require_once PAC_RAIZ . '/includes/festivos.php';
+require_once PAC_RAIZ . '/includes/auth.php';
 
 define('PAC_HOY', '2026-11-01');
 $db = db();
@@ -190,6 +191,35 @@ caso('Abril de 2027: validar un festivo de 2026 declarado en enero',
      fn() => validar_festivo($GLOBALS['tardia'], 'jose.pereiro', 'validado', null), 'RECHAZO: Ha pasado la fecha límite');
 caso('Abril de 2027: rechazar ese mismo festivo sí se puede',
      fn() => validar_festivo($GLOBALS['tardia'], 'jose.pereiro', 'rechazado', 'fuera de plazo') ?? 'rechazado', 'OK rechazado');
+
+echo "\n== Saldo editado por el gestor (enero de 2027)\n";
+// Al final porque, dentro de la transacción de las pruebas, un cambio rechazado no se deshace.
+$db->exec("SET timestamp = UNIX_TIMESTAMP('2027-01-04')");
+caso('José tiene pedidos 3 días del arrastre de 2027: el gestor lo baja a 2',
+     fn() => actualizar_empleado('jose.pereiro', 'ana.lopez', 1, true, 2027, 24, 2), 'RECHAZO: El empleado ya tiene 3 días');
+caso('José tiene pedidos 2 días propios: el gestor le deja 1 asignado (el arrastre lo tapaba)',
+     fn() => actualizar_empleado('jose.pereiro', 'ana.lopez', 1, true, 2027, 1, 18), 'RECHAZO: Con ese saldo, al empleado le quedarían -1');
+
+echo "\n== Avisos\n";
+caso('Festivo de 2026 validado en enero: el correo habla del arrastre de 2027',
+     fn() => str_contains(texto_aviso('festivo_validado', ['fecha' => '2026-12-08', 'gestor' => 'jose.pereiro'])[1],
+                          'Suma un día al arrastre de 2027, que puedes usar hasta el 31/03/2027.') ? 'sí' : 'no', 'OK sí');
+caso('Festivo de 2027 validado en 2027: suma al saldo de 2027',
+     fn() => str_contains(texto_aviso('festivo_validado', ['fecha' => '2027-01-01', 'gestor' => 'jose.pereiro'])[1],
+                          'Suma un día a tu saldo de vacaciones de 2027.') ? 'sí' : 'no', 'OK sí');
+
+echo "\n== Rol según los grupos de FreeIPA\n";
+$base = config()['ldap']['base_grupos'];
+caso('pac-gestion con el DN en mayúsculas',
+     fn() => rol_desde_grupos(['cn=ipausers,' . $base, strtoupper('cn=pac-gestion,' . $base)]) ?? 'ninguno', 'OK gestion');
+caso('pac-gestion y pac-usuarios: manda gestión',
+     fn() => rol_desde_grupos(['cn=pac-usuarios,' . $base, 'cn=pac-gestion,' . $base]) ?? 'ninguno', 'OK gestion');
+caso('Solo pac-usuarios',
+     fn() => rol_desde_grupos(['cn=ipausers,' . $base, 'cn=pac-usuarios,' . $base]) ?? 'ninguno', 'OK usuarios');
+caso('Solo ipausers: sin acceso',
+     fn() => rol_desde_grupos(['cn=ipausers,' . $base]) ?? 'ninguno', 'OK ninguno');
+caso('Grupo de nombre parecido o de otra base: sin acceso',
+     fn() => rol_desde_grupos(['cn=pac-gestion-antiguo,' . $base, 'cn=pac-gestion,cn=groups,dc=otro,dc=internal']) ?? 'ninguno', 'OK ninguno');
 
 $db->rollBack();
 echo "\n$n casos, $fallos no coinciden con lo esperado. Transacción deshecha: no se ha modificado ningún dato.\n";

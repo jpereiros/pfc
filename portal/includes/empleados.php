@@ -111,11 +111,18 @@ function actualizar_empleado(string $uid, string $gestor, ?int $grupo, bool $act
                                               dias_arrastrados = VALUES(dias_arrastrados)')
            ->execute([$uid, $anio, $asignados, $arrastrados]);
 
-        $disp = $db->prepare('SELECT disponibles FROM v_saldo_vacaciones WHERE uid = ? AND anio = ?');
+        // Se comprueban por separado los días propios y el arrastre: el arrastre vigente
+        // tapaba hasta la fecha límite un saldo propio negativo, y un arrastre por debajo
+        // de lo ya usado dejaba un arrastre vigente negativo que crear_solicitud regalaba.
+        $disp = $db->prepare('SELECT disponibles - arrastre_vigente AS propios, reservados_arrastre
+                              FROM v_saldo_vacaciones WHERE uid = ? AND anio = ?');
         $disp->execute([$uid, $anio]);
-        $d = (int) $disp->fetchColumn();
-        if ($d < 0) {
-            throw new ReglaException("Con ese saldo, al empleado le quedarían $d días: ya tiene más días solicitados.");
+        $s = $disp->fetch();
+        if ($arrastrados < (int) $s['reservados_arrastre']) {
+            throw new ReglaException("El empleado ya tiene {$s['reservados_arrastre']} días solicitados del arrastre: no puede quedar por debajo.");
+        }
+        if ((int) $s['propios'] < 0) {
+            throw new ReglaException("Con ese saldo, al empleado le quedarían {$s['propios']} días propios: ya tiene más días solicitados.");
         }
     });
     error_log("PAC gestion: gestor=$gestor empleado=$uid grupo=" . ($grupo ?? 'ninguno')
