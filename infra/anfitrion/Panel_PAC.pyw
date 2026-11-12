@@ -1,6 +1,6 @@
 """
 Panel de control - PAC
-═══════════════════════════════════════
+=======================================
 Arranca, detiene y monitoriza el laboratorio PAC en VirtualBox.
 
 Arranque : VM1 (FreeIPA) -> VM2 (Aplicación) -> VM3 (Cliente)
@@ -27,7 +27,7 @@ import sys
 
 from datetime import datetime
 
-# ═════════════════════════════ CONFIGURACIÓN ═════════════════════════════
+# ============================= CONFIGURACIÓN =============================
 # Orden de arranque (el apagado se hace en orden inverso).
 # "puertos"   : deben responder para considerar lista la VM.
 # "opcionales": solo se vigilan; si no responden no bloquean ni degradan la VM.
@@ -53,7 +53,7 @@ REINTENTO_ENTER   = 30       # s entre envíos de Enter
 
 HOST_PORTAL = "portal.pac.internal"
 RUTA_SALUD  = "/salud.php"   # con salud.php desplegado, comprueba también MariaDB
-# ═════════════════════════════════════════════════════════════════════════
+# =========================================================================
 
 BASE_DIR = os.path.dirname(sys.executable if getattr(sys, "frozen", False)
                            else os.path.abspath(__file__))
@@ -129,7 +129,7 @@ def estado_ui(raw, puertos, degradada=False):
             "poweroff": "apagada", "aborted": "apagada"}.get(raw, "transicion")
 
 
-# ═════════════════════════════ VIRTUALBOX ═════════════════════════════
+# ============================= VIRTUALBOX =============================
 class VBox:
     def __init__(self):
         self.cerrojo = threading.Lock()   # evita que VBoxManage coincida consigo mismo
@@ -203,7 +203,7 @@ class Cancelado(Exception):
     pass
 
 
-# ═════════════════════════════ INTERFAZ ═════════════════════════════
+# ============================= INTERFAZ =============================
 class PanelPAC:
     def __init__(self, root):
         self.root = root
